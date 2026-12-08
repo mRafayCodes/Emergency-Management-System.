@@ -1,0 +1,23 @@
+
+# Compiled executable files
+*.exe
+*.out
+
+# Object files
+*.o
+*.obj
+
+# Debug files
+*.pdb
+*.ilk
+
+# Temporary files
+*.tmp
+
+# VS Code local settings (keep shared tasks if needed)
+.vscode/*
+!.vscode/tasks.json
+
+# System files
+.DS_Store
+Thumbs.db
