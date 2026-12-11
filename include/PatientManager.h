@@ -4,13 +4,28 @@
 
 #include "Models.h"
 
-void insertPatient(int id, string name, int arrival,
-                   int severity, string requirement);
+extern Patient* head;
 
-void displayPatients();
+
+bool insertPatient(int id, string name, int severity,
+                   string requirement, int currentTime);
+
+
+void displayPatients(int currentTime);
+
 
 Patient* searchPatient(int id);
 
-void updatePatient(int id, int newSeverity);
+
+int calculateWaitingTime(Patient* patient, int currentTime);
+
+
+bool updatePatientSeverity(int id, int newSeverity);
+
+
+bool updatePatientRequirement(int id, string newRequirement);
+
+
+bool deletePatient(int id);
 
 #endif

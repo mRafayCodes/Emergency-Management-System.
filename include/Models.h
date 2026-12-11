@@ -11,15 +11,20 @@ struct Patient
 {
     int id;
     string name;
+
     int arrivalTime;
     int severity;
     string requirement;
 
     int priorityScore;
     int waitingTime;
+
     int treatmentDuration;
+    int treatmentStartTime;
+    int treatmentEndTime;
 
     string status;
+    int heapIndex;
 
     Patient* next;
 
@@ -27,15 +32,20 @@ struct Patient
     {
         id = i;
         name = n;
+
         arrivalTime = arrival;
         severity = s;
         requirement = req;
 
         priorityScore = 0;
         waitingTime = 0;
+
         treatmentDuration = 0;
+        treatmentStartTime = -1;
+        treatmentEndTime = -1;
 
         status = "Waiting";
+        heapIndex = -1;
         next = nullptr;
     }
 };
