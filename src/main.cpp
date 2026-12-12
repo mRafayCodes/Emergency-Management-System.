@@ -1,32 +1,20 @@
-#include "PriorityQueue.h"
-#include "PriorityEngine.h"
 #include <iostream>
+#include "SimulationEngine.h"
+#include "ResourceAllocator.h"
+
 using namespace std;
 
 int main()
 {
-    PriorityQueue pq;
+    addDoctor(1, "Dr. Ali", {"General", "Emergency"});
+    addDoctor(2, "Dr. Ahmed", {"Cardiology"});
+    addDoctor(3, "Dr. Hassan", {"Surgery"});
+    addDoctor(4, "Dr. Usman", {"Neurology"});
+    addDoctor(5, "Dr. Bilal", {"Emergency"});
 
-    Patient *p1 = new Patient(1, "Ali", 0, 3, "Cardiology");
-    Patient *p2 = new Patient(2, "Ahmed", 1, 1, "Neurology");
-    Patient *p3 = new Patient(3, "Sara", 2, 2, "Cardiology");
+    initializeRooms(8);
 
-    calculatePriority(p1, 5);
-    calculatePriority(p2, 5);
-    calculatePriority(p3, 5);
-
-    pq.insert(p1);
-    pq.insert(p2);
-    pq.insert(p3);
-
-    pq.display();
-    cout << "\nBefore Rebuild:\n";
-    pq.display();
-
-    pq.rebuild(10);
-
-    cout << "\nAfter Rebuild:\n";
-    pq.display();
+    runSimulation("data/patients_10.csv");
 
     return 0;
 }

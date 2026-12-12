@@ -1,4 +1,3 @@
-
 #ifndef MODELS_H
 #define MODELS_H
 
@@ -26,7 +25,7 @@ struct Patient
     string status;
     int heapIndex;
 
-    Patient* next;
+    Patient *next;
 
     Patient(int i, string n, int arrival, int s, string req)
     {
@@ -59,7 +58,19 @@ struct Doctor
     bool available;
     int currentPatientId;
 
-    Doctor* next;
+    Doctor *next;
+
+    Doctor(int i = 0, string n = "", vector<string> caps = {})
+    {
+        id = i;
+        name = n;
+        capabilities = caps;
+
+        available = true;
+        currentPatientId = -1;
+
+        next = nullptr;
+    }
 };
 
 struct Room
@@ -69,8 +80,24 @@ struct Room
 
     bool available;
     int currentPatientId;
+};
 
-    Room* next;
+struct Treatment
+{
+    Patient *patient;
+
+    int startTime;
+    int endTime;
+
+    Treatment *next;
+
+    Treatment()
+    {
+        patient = nullptr;
+        startTime = 0;
+        endTime = 0;
+        next = nullptr;
+    }
 };
 
 #endif
