@@ -1,0 +1,5 @@
+time,type,patientId,patientName,severity,requirement,duration,resourceId
+2,ARRIVAL,2001,Zain,2,General,3,0
+4,SEVERITY_CHANGE,8,,2,,0,0
+5,DOCTOR_UNAVAILABLE,0,,0,,0,1
+9,DOCTOR_AVAILABLE,0,,0,,0,1

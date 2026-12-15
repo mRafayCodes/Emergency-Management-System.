@@ -23,7 +23,6 @@ struct Patient
     int treatmentEndTime;
 
     string status;
-    int heapIndex;
 
     Patient *next;
 
@@ -44,7 +43,6 @@ struct Patient
         treatmentEndTime = -1;
 
         status = "Waiting";
-        heapIndex = -1;
         next = nullptr;
     }
 };
@@ -55,6 +53,7 @@ struct Doctor
     string name;
     vector<string> capabilities;
 
+    bool unavailableAfterTreatment;
     bool available;
     int currentPatientId;
 
@@ -68,6 +67,7 @@ struct Doctor
 
         available = true;
         currentPatientId = -1;
+        unavailableAfterTreatment = false;
 
         next = nullptr;
     }
@@ -75,11 +75,13 @@ struct Doctor
 
 struct Room
 {
-    int id;
+    int id = 0;
     vector<string> capabilities;
 
-    bool available;
-    int currentPatientId;
+    bool unavailableAfterTreatment = false;
+    bool available = true;
+
+    int currentPatientId = -1;
 };
 
 struct Treatment
@@ -98,6 +100,20 @@ struct Treatment
         endTime = 0;
         next = nullptr;
     }
+};
+
+struct Event
+{
+    int time = 0;
+    string type;
+
+    int patientId = -1;
+    string patientName;
+    int severity = 0;
+    string requirement;
+    int duration = 0;
+
+    int resourceId = -1;
 };
 
 #endif

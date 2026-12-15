@@ -1,20 +1,10 @@
-
 #include "PatientManager.h"
-#include <iostream>
-using namespace std;
 
-Patient* head = nullptr;
+Patient *head = nullptr;
 
-// Insert patient
 bool insertPatient(int id, string name, int severity,
                    string requirement, int currentTime)
 {
-    if (searchPatient(id) != nullptr)
-    {
-        cout << "Patient ID already exists." << endl;
-        return false;
-    }
-
     if (id <= 0 || currentTime < 0 ||
         severity < 1 || severity > 5 ||
         name.empty() || requirement.empty())
@@ -23,69 +13,24 @@ bool insertPatient(int id, string name, int severity,
         return false;
     }
 
-    Patient* newPatient =
+    if (searchPatient(id) != nullptr)
+    {
+        cout << "Patient ID already exists." << endl;
+        return false;
+    }
+
+    Patient *newPatient =
         new Patient(id, name, currentTime, severity, requirement);
 
     newPatient->next = head;
     head = newPatient;
 
-    cout << "Patient added successfully." << endl;
-
     return true;
 }
 
-// Calculate waiting time
-
-
-int calculateWaitingTime(Patient* patient, int currentTime)
+Patient *searchPatient(int id)
 {
-    if (patient == nullptr)
-        return 0;
-
-    if (patient->treatmentStartTime != -1)
-    {
-        return patient->treatmentStartTime -
-               patient->arrivalTime;
-    }
-
-    return currentTime - patient->arrivalTime;
-}
-
-
-// Display patients
-
-void displayPatients(int currentTime)
-{
-    if (head == nullptr)
-    {
-        cout << "No patients in the list." << endl;
-        return;
-    }
-
-    Patient* temp = head;
-
-    while (temp != nullptr)
-    {
-        temp->waitingTime =
-            calculateWaitingTime(temp, currentTime);
-
-        cout << "\nPatient ID: " << temp->id << endl;
-        cout << "Name: " << temp->name << endl;
-        cout << "Arrival Time: " << temp->arrivalTime << endl;
-        cout << "Waiting Time: " << temp->waitingTime << endl;
-        cout << "Status: " << temp->status << endl;
-
-        cout << "-------------------" << endl;
-
-        temp = temp->next;
-    }
-}
-
-
-// Search patient
-Patient* searchPatient(int id)
-{
-    Patient* temp = head;
+    Patient *temp = head;
 
     while (temp != nullptr)
     {
@@ -97,11 +42,63 @@ Patient* searchPatient(int id)
 
     return nullptr;
 }
+// we return the waiting ime bcz its used in priority calculation
+int calculateWaitingTime(Patient *patient, int currentTime)
+{
+    if (patient == nullptr)
+        return 0;
 
-// Update patient severity
+    int waiting;
+
+    if (patient->treatmentStartTime != -1)
+    {
+        waiting = patient->treatmentStartTime -
+                  patient->arrivalTime;
+    }
+    else
+    {
+        waiting = currentTime - patient->arrivalTime;
+    }
+
+    if (waiting < 0)
+        waiting = 0;
+
+    patient->waitingTime = waiting;
+
+    return waiting;
+}
+
+void displayPatients(int currentTime)
+{
+    if (head == nullptr)
+    {
+        cout << "No patients in the list." << endl;
+        return;
+    }
+
+    Patient *temp = head;
+
+    while (temp != nullptr)
+    {
+        calculateWaitingTime(temp, currentTime);
+
+        cout << "\nPatient ID: " << temp->id << endl;
+        cout << "Name: " << temp->name << endl;
+        cout << "Severity: " << temp->severity << endl;
+        cout << "Requirement: " << temp->requirement << endl;
+        cout << "Arrival Time: " << temp->arrivalTime << endl;
+        cout << "Waiting Time: " << temp->waitingTime << endl;
+        cout << "Priority: " << temp->priorityScore << endl;
+        cout << "Status: " << temp->status << endl;
+        cout << "------------------------" << endl;
+
+        temp = temp->next;
+    }
+}
+
 bool updatePatientSeverity(int id, int newSeverity)
 {
-    Patient* temp = searchPatient(id);
+    Patient *temp = searchPatient(id);
 
     if (temp == nullptr)
     {
@@ -111,55 +108,49 @@ bool updatePatientSeverity(int id, int newSeverity)
 
     if (newSeverity < 1 || newSeverity > 5)
     {
-        cout << "Invalid severity. Enter 1 to 5." << endl;
+        cout << "Invalid severity." << endl;
+        return false;
+    }
+
+    if (temp->status != "Waiting")
+    {
+        cout << "Patient is not waiting." << endl;
         return false;
     }
 
     temp->severity = newSeverity;
 
-    cout << "Patient severity updated successfully." << endl;
-
     return true;
 }
 
-// Update treatment requirement
 bool updatePatientRequirement(int id, string newRequirement)
 {
-    Patient* temp = searchPatient(id);
+    Patient *temp = searchPatient(id);
 
-    if (temp == nullptr)
-    {
-        cout << "Patient not found." << endl;
+    if (temp == nullptr || newRequirement.empty())
         return false;
-    }
 
-    if (newRequirement.empty())
-    {
-        cout << "Requirement cannot be empty." << endl;
+    if (temp->status != "Waiting")
         return false;
-    }
 
     temp->requirement = newRequirement;
 
-    cout << "Patient requirement updated successfully." << endl;
-
     return true;
 }
 
-// Delete patient
 bool deletePatient(int id)
 {
-    Patient* temp = head;
-    Patient* previous = nullptr;
+    Patient *temp = head;
+    Patient *previous = nullptr;
 
     while (temp != nullptr)
     {
         if (temp->id == id)
         {
-            // Do not delete a patient receiving treatment
-            if (temp->status == "In Treatment")
+            if (temp->status == "Waiting" ||
+                temp->status == "In Treatment")
             {
-                cout << "Cannot delete patient in treatment." << endl;
+                cout << "Cannot delete an active patient." << endl;
                 return false;
             }
 
@@ -170,7 +161,6 @@ bool deletePatient(int id)
 
             delete temp;
 
-            cout << "Patient deleted successfully." << endl;
             return true;
         }
 
@@ -178,6 +168,16 @@ bool deletePatient(int id)
         temp = temp->next;
     }
 
-    cout << "Patient not found." << endl;
     return false;
+}
+
+// remove all pateints from list and relaese memory
+void clearPatients()
+{
+    while (head != nullptr)
+    {
+        Patient *temp = head;
+        head = head->next;
+        delete temp;
+    }
 }

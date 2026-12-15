@@ -10,7 +10,7 @@ extern Treatment *activeTreatments;
 bool startTreatment(Patient *patient, int currentTime);
 void addActiveTreatment(Treatment *treatment);
 void displayActiveTreatments();
-bool completeTreatment(int patientId);
 void checkCompletedTreatments(int currentTime);
+void clearTreatments();
 
 #endif

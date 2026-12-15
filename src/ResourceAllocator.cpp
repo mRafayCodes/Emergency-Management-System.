@@ -1,4 +1,3 @@
-
 #include "ResourceAllocator.h"
 #include <iostream>
 
@@ -17,29 +16,6 @@ int roomCount = 0;
 // ==========================================
 // OUTPUT FUNCTIONS
 // ==========================================
-
-void displayDoctorAdded()
-{
-    cout << "[SUCCESS] Doctor added successfully.\n";
-}
-
-void displayRoomsInitialized()
-{
-    cout << "[SUCCESS] " << roomCount
-         << " rooms initialized successfully.\n";
-}
-
-void displayResourceAssignment()
-{
-    cout << "\n[RESOURCE ALLOCATION SUCCESSFUL]\n";
-    cout << "Doctor and Room assigned successfully.\n";
-}
-
-void displayResourceRelease()
-{
-    cout << "\n[RESOURCE RELEASED]\n";
-    cout << "Doctor and Room are now available.\n";
-}
 
 void displayPatientResources(int patientId)
 {
@@ -75,12 +51,18 @@ void addDoctor(int id, string name, vector<string> capabilities)
     if (searchDoctor(id) != nullptr)
         return;
 
-    Doctor *newDoctor = new Doctor(id, name, capabilities);
+    Doctor *doctor = new Doctor(id, name, capabilities);
+    insertDoctor(freeDoctors, doctor);
+}
 
-    newDoctor->next = freeDoctors;
-    freeDoctors = newDoctor;
+// add doctor to the head of the list
+void insertDoctor(Doctor *&head, Doctor *doctor)
+{
+    if (doctor == nullptr)
+        return;
 
-    displayDoctorAdded();
+    doctor->next = head;
+    head = doctor;
 }
 
 Doctor *searchDoctor(int id)
@@ -108,35 +90,6 @@ Doctor *searchDoctor(int id)
     return nullptr;
 }
 
-void displayDoctors(Doctor *head)
-{
-    if (head == nullptr)
-    {
-        cout << "No doctors available.\n";
-        return;
-    }
-
-    Doctor *temp = head;
-
-    while (temp != nullptr)
-    {
-        cout << "\nDoctor ID : " << temp->id << endl;
-        cout << "Name      : " << temp->name << endl;
-
-        cout << "Capabilities: ";
-
-        for (int i = 0; i < temp->capabilities.size(); i++)
-        {
-            cout << temp->capabilities[i] << " ";
-        }
-
-        cout << "\nAvailability: "
-             << (temp->available ? "Available" : "Busy") << endl;
-
-        temp = temp->next;
-    }
-}
-
 Doctor *removeDoctor(Doctor *&head, int doctorId)
 {
     Doctor *temp = head;
@@ -161,13 +114,42 @@ Doctor *removeDoctor(Doctor *&head, int doctorId)
     return temp;
 }
 
-void insertDoctor(Doctor *&head, Doctor *doctor)
+void displayDoctors(Doctor *head)
 {
-    if (doctor == nullptr)
+    if (head == nullptr)
+    {
+        cout << "No doctors in the list.\n";
         return;
+    }
 
-    doctor->next = head;
-    head = doctor;
+    Doctor *temp = head;
+
+    while (temp != nullptr)
+    {
+        cout << "\nDoctor ID: " << temp->id << endl;
+        cout << "Name: " << temp->name << endl;
+
+        cout << "Capabilities: ";
+
+        for (int i = 0; i < temp->capabilities.size(); i++)
+        {
+            cout << temp->capabilities[i] << " ";
+        }
+
+        cout << "\nStatus: ";
+
+        if (temp->currentPatientId != -1)
+            cout << "Busy";
+        else if (temp->available)
+            cout << "Available";
+        else
+            cout << "Unavailable";
+
+        cout << "\nPatient ID: "
+             << temp->currentPatientId << endl;
+
+        temp = temp->next;
+    }
 }
 
 bool updateDoctorAvailability(int doctorId, bool available)
@@ -177,15 +159,17 @@ bool updateDoctorAvailability(int doctorId, bool available)
     if (doctor == nullptr)
         return false;
 
+    if (doctor->currentPatientId != -1)
+    {
+        doctor->unavailableAfterTreatment = !available;
+        return true;
+    }
+
     if (doctor->available == available)
-        return false;
+        return true;
 
     if (available)
     {
-        // Busy doctor cannot be released while treating a patient
-        if (doctor->currentPatientId != -1)
-            return false;
-
         doctor = removeDoctor(busyDoctors, doctorId);
 
         if (doctor == nullptr)
@@ -214,19 +198,28 @@ bool updateDoctorAvailability(int doctorId, bool available)
 
 void initializeRooms(int totalRooms)
 {
-    if (totalRooms <= 0)
+    if (totalRooms < 0)
         return;
+
+    for (int i = 0; i < roomCount; i++)
+    {
+        if (rooms[i].currentPatientId != -1)
+            return;
+    }
 
     delete[] rooms;
 
-    rooms = new Room[totalRooms];
+    rooms = nullptr;
     roomCount = totalRooms;
+
+    if (roomCount == 0)
+        return;
+
+    rooms = new Room[roomCount];
 
     for (int i = 0; i < roomCount; i++)
     {
         rooms[i].id = i + 1;
-        rooms[i].available = true;
-        rooms[i].currentPatientId = -1;
 
         if (i % 4 == 0)
             rooms[i].capabilities = {"General", "Emergency"};
@@ -240,8 +233,6 @@ void initializeRooms(int totalRooms)
         else
             rooms[i].capabilities = {"Neurology"};
     }
-
-    displayRoomsInitialized();
 }
 
 void displayRooms()
@@ -263,10 +254,16 @@ void displayRooms()
             cout << rooms[i].capabilities[j] << " ";
         }
 
-        cout << "\nAvailability : "
-             << (rooms[i].available ? "Available" : "Busy") << endl;
+        cout << "\nStatus       : ";
 
-        cout << "Patient ID   : "
+        if (rooms[i].currentPatientId != -1)
+            cout << "Busy";
+        else if (rooms[i].available)
+            cout << "Available";
+        else
+            cout << "Unavailable";
+
+        cout << "\nPatient ID   : "
              << rooms[i].currentPatientId << endl;
 
         cout << "----------------------------------\n";
@@ -279,17 +276,13 @@ bool updateRoomAvailability(int roomId, bool available)
     {
         if (rooms[i].id == roomId)
         {
-            if (rooms[i].available == available)
-                return false;
-
-            // Occupied room cannot be released during treatment
-            if (available && rooms[i].currentPatientId != -1)
-                return false;
+            if (rooms[i].currentPatientId != -1)
+            {
+                rooms[i].unavailableAfterTreatment = !available;
+                return true;
+            }
 
             rooms[i].available = available;
-
-            if (available)
-                rooms[i].currentPatientId = -1;
 
             return true;
         }
@@ -308,10 +301,13 @@ Doctor *findAvailableDoctor(string requirement)
 
     while (temp != nullptr)
     {
-        for (const string &capability : temp->capabilities)
+        if (temp->available && temp->currentPatientId == -1)
         {
-            if (capability == requirement)
-                return temp;
+            for (const string &capability : temp->capabilities)
+            {
+                if (capability == requirement)
+                    return temp;
+            }
         }
 
         temp = temp->next;
@@ -324,7 +320,7 @@ Room *findAvailableRoom(string requirement)
 {
     for (int i = 0; i < roomCount; i++)
     {
-        if (rooms[i].available)
+        if (rooms[i].available && rooms[i].currentPatientId == -1)
         {
             for (int j = 0; j < rooms[i].capabilities.size(); j++)
             {
@@ -343,17 +339,30 @@ Room *findAvailableRoom(string requirement)
 
 bool assignResources(int patientId, string requirement)
 {
-    Doctor *doctor = findAvailableDoctor(requirement);
-
-    if (doctor == nullptr)
+    if (patientId <= 0 || requirement.empty())
         return false;
 
+    Doctor *temp = busyDoctors;
+
+    while (temp != nullptr)
+    {
+        if (temp->currentPatientId == patientId)
+            return false;
+
+        temp = temp->next;
+    }
+
+    for (int i = 0; i < roomCount; i++)
+    {
+        if (rooms[i].currentPatientId == patientId)
+            return false;
+    }
+
+    Doctor *doctor = findAvailableDoctor(requirement);
     Room *room = findAvailableRoom(requirement);
 
-    if (room == nullptr)
+    if (doctor == nullptr || room == nullptr)
         return false;
-
-    // Assign doctor
 
     doctor = removeDoctor(freeDoctors, doctor->id);
 
@@ -365,41 +374,27 @@ bool assignResources(int patientId, string requirement)
 
     insertDoctor(busyDoctors, doctor);
 
-    // Assign room
-
     room->available = false;
     room->currentPatientId = patientId;
-
-    displayResourceAssignment();
 
     return true;
 }
 
-// ==========================================
-// RESOURCE RELEASE
-// ==========================================
-
 bool releaseResources(int patientId)
 {
-    Doctor *doctor = nullptr;
+    if (patientId <= 0)
+        return false;
+
+    Doctor *doctor = busyDoctors;
     Room *room = nullptr;
 
-    // Find assigned doctor
-
-    Doctor *temp = busyDoctors;
-
-    while (temp != nullptr)
+    while (doctor != nullptr)
     {
-        if (temp->currentPatientId == patientId)
-        {
-            doctor = temp;
+        if (doctor->currentPatientId == patientId)
             break;
-        }
 
-        temp = temp->next;
+        doctor = doctor->next;
     }
-
-    // Find assigned room
 
     for (int i = 0; i < roomCount; i++)
     {
@@ -410,26 +405,58 @@ bool releaseResources(int patientId)
         }
     }
 
-    // Both resources must exist
-
     if (doctor == nullptr || room == nullptr)
         return false;
 
-    // Release doctor
-
     doctor = removeDoctor(busyDoctors, doctor->id);
 
-    doctor->available = true;
+    if (doctor == nullptr)
+        return false;
+
     doctor->currentPatientId = -1;
 
-    insertDoctor(freeDoctors, doctor);
+    if (doctor->unavailableAfterTreatment == true)
+        doctor->available = false;
+    else
+        doctor->available = true;
+    // ye samjhna ha abhi
+    doctor->unavailableAfterTreatment = false;
 
-    // Release room
+    if (doctor->available)
+        insertDoctor(freeDoctors, doctor);
+    else
+        insertDoctor(busyDoctors, doctor);
 
-    room->available = true;
     room->currentPatientId = -1;
 
-    displayResourceRelease();
+    if (room->unavailableAfterTreatment == true)
+        room->available = false;
+    else
+        room->available = true;
+
+    room->unavailableAfterTreatment = false;
 
     return true;
+}
+
+void clearResources()
+{
+    while (freeDoctors != nullptr)
+    {
+        Doctor *temp = freeDoctors;
+        freeDoctors = freeDoctors->next;
+        delete temp;
+    }
+
+    while (busyDoctors != nullptr)
+    {
+        Doctor *temp = busyDoctors;
+        busyDoctors = busyDoctors->next;
+        delete temp;
+    }
+
+    delete[] rooms;
+
+    rooms = nullptr;
+    roomCount = 0;
 }

@@ -1,5 +1,6 @@
 #include "TreatmentManager.h"
 #include "ResourceAllocator.h"
+#include "PatientManager.h"
 
 using namespace std;
 
@@ -81,36 +82,25 @@ bool startTreatment(Patient *patient, int currentTime)
         return false;
 
     // Check if patient is already under treatment
-
-    Treatment *temp = activeTreatments;
-
-    while (temp != nullptr)
-    {
-        if (temp->patient->id == patient->id)
-            return false;
-
-        temp = temp->next;
-    }
-
     if (patient->status != "Waiting")
         return false;
 
     // Check treatment duration
-
     if (patient->treatmentDuration <= 0)
         return false;
 
-    // Assign doctor and room
+    if (currentTime < patient->arrivalTime)
+        return false;
 
+    // Assign doctor and room
     if (!assignResources(patient->id, patient->requirement))
         return false;
 
     // Update patient information
-
     patient->treatmentStartTime = currentTime;
+    patient->treatmentEndTime = currentTime + patient->treatmentDuration;
 
-    patient->treatmentEndTime =
-        currentTime + patient->treatmentDuration;
+    calculateWaitingTime(patient, currentTime);
 
     patient->status = "In Treatment";
 
@@ -129,72 +119,58 @@ bool startTreatment(Patient *patient, int currentTime)
 
 void addActiveTreatment(Treatment *treatment)
 {
-    if (treatment == nullptr)
-        return;
-
     treatment->next = activeTreatments;
     activeTreatments = treatment;
 }
 
-bool completeTreatment(int patientId)
+void checkCompletedTreatments(int currentTime)
 {
     Treatment *temp = activeTreatments;
     Treatment *prev = nullptr;
 
     while (temp != nullptr)
     {
-        if (temp->patient->id == patientId)
+        if (currentTime >= temp->endTime)
         {
-
-            string patientName = temp->patient->name;
-
             // Release doctor and room
+            if (releaseResources(temp->patient->id))
+            {
+                // Update patient status
+                temp->patient->status = "Completed";
 
-            if (!releaseResources(patientId))
-                return false;
+                // Display completion information
+                displayTreatmentCompleted(temp->patient->id,
+                                          temp->patient->name);
 
-            // Update patient status
+                // Remove treatment node
+                if (prev == nullptr)
+                    activeTreatments = temp->next;
+                else
+                    prev->next = temp->next;
 
-            temp->patient->status = "Completed";
+                Treatment *completed = temp;
+                temp = temp->next;
 
-            // Remove treatment node
+                // Delete node
+                delete completed;
 
-            if (prev == nullptr)
-                activeTreatments = temp->next;
-            else
-                prev->next = temp->next;
-
-            // Delete node
-
-            delete temp;
-
-            // Display completion information
-
-            displayTreatmentCompleted(patientId, patientName);
-
-            return true;
+                continue;
+            }
         }
 
         prev = temp;
         temp = temp->next;
     }
-
-    return false;
 }
 
-void checkCompletedTreatments(int currentTime)
+void clearTreatments()
 {
-    Treatment *temp = activeTreatments;
-
-    while (temp != nullptr)
+    while (activeTreatments != nullptr)
     {
-        Treatment *nextTreatment = temp->next;
+        Treatment *temp = activeTreatments;
 
-        if (currentTime >= temp->endTime)
-        {
-            completeTreatment(temp->patient->id);
-        }
+        activeTreatments = activeTreatments->next;
 
-        temp = nextTreatment;
+        delete temp;
     }
 }

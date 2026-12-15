@@ -1,0 +1,14 @@
+type,id,name,capabilities
+DOCTOR,1,Dr Ali,General|Emergency
+DOCTOR,2,Dr Ahmed,Cardiology
+DOCTOR,3,Dr Hassan,Surgery
+DOCTOR,4,Dr Usman,Neurology
+DOCTOR,5,Dr Hamza,General|Emergency
+ROOM,1,,
+ROOM,2,,
+ROOM,3,,
+ROOM,4,,
+ROOM,5,,
+ROOM,6,,
+ROOM,7,,
+ROOM,8,,

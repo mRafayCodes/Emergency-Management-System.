@@ -31,4 +31,5 @@ bool assignResources(int patientId, string requirement);
 bool releaseResources(int patientId);
 
 void displayPatientResources(int patientId);
+void clearResources();
 #endif

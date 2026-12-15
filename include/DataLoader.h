@@ -1,10 +1,7 @@
 #ifndef DATA_LOADER_H
 #define DATA_LOADER_H
 
-#include <iostream>
-#include <string>
-#include <vector>
-using namespace std;
+#include "Models.h"
 
 struct PatientRecord
 {
@@ -17,5 +14,7 @@ struct PatientRecord
 };
 
 bool loadPatientData(string filename, vector<PatientRecord> &patients);
+bool loadEventData(string filename, vector<Event> &events);
+bool loadResourceData(string filename);
 
 #endif
