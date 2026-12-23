@@ -1,0 +1,11 @@
+id,name,arrivalTime,severity,requirement,duration
+1,Ali,0,1,Cardiology,4
+2,Ahmed,0,5,General,3
+3,Hassan,1,3,Surgery,4
+4,Usman,2,4,Neurology,3
+5,Haris,3,2,Emergency,2
+6,Asad,4,3,Cardiology,3
+7,Bilal,5,4,General,2
+8,Saad,6,5,Surgery,3
+9,Umair,7,2,Neurology,2
+10,Farhan,8,1,Surgery,4

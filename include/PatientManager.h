@@ -1,16 +1,25 @@
-
 #ifndef PATIENT_MANAGER_H
 #define PATIENT_MANAGER_H
 
 #include "Models.h"
 
-void insertPatient(int id, string name, int arrival,
-                   int severity, string requirement);
+extern Patient *head;
 
-void displayPatients();
+bool insertPatient(int id, string name, int severity,
+                   string requirement, int currentTime);
 
-Patient* searchPatient(int id);
+void displayPatients(int currentTime);
 
-void updatePatient(int id, int newSeverity);
+Patient *searchPatient(int id);
+
+int calculateWaitingTime(Patient *patient, int currentTime);
+
+bool updatePatientSeverity(int id, int newSeverity);
+
+bool updatePatientRequirement(int id, string newRequirement);
+
+bool deletePatient(int id);
+
+void clearPatients();
 
 #endif
