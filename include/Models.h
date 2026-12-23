@@ -57,7 +57,8 @@ struct Doctor
     bool available;
     int currentPatientId;
 
-    Doctor *next;
+    Doctor *left;
+    Doctor *right;
 
     Doctor(int i = 0, string n = "", vector<string> caps = {})
     {
@@ -69,7 +70,8 @@ struct Doctor
         currentPatientId = -1;
         unavailableAfterTreatment = false;
 
-        next = nullptr;
+        left = nullptr;
+        right = nullptr;
     }
 };
 
@@ -88,16 +90,11 @@ struct Treatment
 {
     Patient *patient;
 
-    int startTime;
-    int endTime;
-
     Treatment *next;
 
     Treatment()
     {
         patient = nullptr;
-        startTime = 0;
-        endTime = 0;
         next = nullptr;
     }
 };

@@ -7,6 +7,7 @@
 #include "DataLoader.h"
 #include "ConstraintValidator.h"
 #include "Analytics.h"
+#include <limits>
 
 using namespace std;
 
@@ -14,41 +15,22 @@ int currentTime = 0;
 
 PriorityQueue waitingPatients;
 
-// ==========================================
-// OUTPUT FUNCTIONS
-// ==========================================
-
-void displaySimulationHeader()
-{
-    cout << "\n\n";
-    cout << "====================================================\n";
-    cout << "          SMART HOSPITAL EMERGENCY SYSTEM           \n";
-    cout << "====================================================\n";
-
-    cout << "              SIMULATION TIME: " << currentTime << endl;
-
-    cout << "----------------------------------------------------\n";
-}
+// Output Functions
 
 void displayPatientArrival(Patient *patient)
 {
-    cout << "\n[ NEW PATIENT ARRIVAL ]\n";
-
-    cout << "Patient ID : " << patient->id << endl;
-    cout << "Name       : " << patient->name << endl;
-    cout << "Severity   : " << patient->severity << endl;
-    cout << "Requirement: " << patient->requirement << endl;
-    cout << "Duration   : " << patient->treatmentDuration << endl;
-
-    cout << "Patient added to waiting queue.\n";
+    cout << "[Time " << currentTime << "] ARRIVAL | P"
+         << patient->id
+         << " | " << patient->name
+         << " | Severity: " << patient->severity
+         << " | " << patient->requirement
+         << " | Duration: " << patient->treatmentDuration
+         << endl;
 }
 
 void displayHospitalStatus()
 {
-    cout << "\n";
-    cout << "====================================================\n";
-    cout << "              CURRENT HOSPITAL STATUS               \n";
-    cout << "====================================================\n";
+    cout << "\n========== HOSPITAL STATUS ==========\n";
 
     cout << "\n--- ACTIVE TREATMENTS ---\n";
     displayActiveTreatments();
@@ -56,64 +38,54 @@ void displayHospitalStatus()
     cout << "\n--- WAITING PATIENTS ---\n";
     waitingPatients.display();
 
-    cout << "\n--- AVAILABLE DOCTORS ---\n";
-    displayDoctors(freeDoctors);
+    cout << "\n--- DOCTORS ---\n";
+    displayDoctors(doctorRoot);
 
-    cout << "\n--- BUSY / UNAVAILABLE DOCTORS ---\n";
-    displayDoctors(busyDoctors);
-
-    cout << "\n--- ROOM STATUS ---\n";
-    displayRooms();
-
-    cout << "\n====================================================\n";
+    // cout << "\n--- ROOMS ---\n";
+    // displayRooms();
 }
 
 void displaySimulationFailure()
 {
-    cout << "\n";
-    cout << "====================================================\n";
-    cout << "              SIMULATION WARNING                    \n";
-    cout << "====================================================\n";
-
-    cout << "Some patients could not be treated.\n";
+    cout << "\n[WARNING] Some patients could not be treated.\n";
     cout << "No compatible available doctor or room.\n";
 
-    cout << "\nRemaining Waiting Patients:\n";
-
     waitingPatients.display();
-
-    cout << "====================================================\n";
 }
 
 void displaySimulationEnd()
 {
-    cout << "\n";
-    cout << "====================================================\n";
-    cout << "                SIMULATION FINISHED                 \n";
-    cout << "====================================================\n";
+    cout << "\n========== SIMULATION FINISHED ==========\n";
 }
 
-// ==========================================
-// SIMULATION LOGIC FUNCTIONS
-// ==========================================
+void displayInteractiveMenu()
+{
+    cout << "\n========== TIME: "
+         << currentTime << " ==========\n";
 
-// Sort Patients According to Arrival Time
+    cout << "1. Add Patient\n";
+    cout << "2. Add Doctor\n";
+    cout << "3. Next Time Unit\n";
+    cout << "4. Run Until Completion\n";
+    cout << "5. Exit Simulation\n";
+
+    cout << "Enter choice: ";
+}
+
+// Sorting Functions
 
 void sortPatients(vector<PatientRecord> &patients)
 {
-    int total = patients.size();
+    int n = patients.size();
 
-    for (int i = 0; i < total - 1; i++)
+    for (int i = 0; i < n - 1; i++)
     {
-        for (int j = 0; j < total - i - 1; j++)
+        for (int j = 0; j < n - i - 1; j++)
         {
-            if (patients[j].arrivalTime > patients[j + 1].arrivalTime)
+            if (patients[j].arrivalTime >
+                patients[j + 1].arrivalTime)
             {
-                PatientRecord temp = patients[j];
-
-                patients[j] = patients[j + 1];
-
-                patients[j + 1] = temp;
+                swap(patients[j], patients[j + 1]);
             }
         }
     }
@@ -139,20 +111,53 @@ void sortEvents(vector<Event> &events)
     }
 }
 
-void processEvents(vector<Event> &events, int &eventIndex)
+// Patient Arrival
+
+bool processArrivals(int id, string name,
+                     int severity, string requirement,
+                     int duration)
+{
+    if (duration <= 0)
+    {
+        cout << "Invalid treatment duration.\n";
+        return false;
+    }
+
+    if (!insertPatient(id, name, severity,
+                       requirement, currentTime))
+        return false;
+
+    Patient *patient = searchPatient(id);
+
+    if (patient == nullptr)
+        return false;
+
+    patient->treatmentDuration = duration;
+
+    calculatePriority(patient, currentTime);
+
+    if (!waitingPatients.insert(patient))
+        return false;
+
+    displayPatientArrival(patient);
+
+    return true;
+}
+
+// Event Processing
+
+bool processEvents(vector<Event> &events, int &eventIndex)
 {
     while (eventIndex < events.size() &&
            events[eventIndex].time <= currentTime)
     {
         Event event = events[eventIndex];
 
-        cout << "\n========== EVENT OCCURRED ==========\n";
-        cout << "Time: " << currentTime << endl;
-        cout << "Type: " << event.type << endl;
+        bool success = false;
 
         if (event.type == "ARRIVAL")
         {
-            processArrivals(
+            success = processArrivals(
                 event.patientId,
                 event.patientName,
                 event.severity,
@@ -162,42 +167,51 @@ void processEvents(vector<Event> &events, int &eventIndex)
 
         else if (event.type == "SEVERITY_CHANGE")
         {
-            if (updatePatientSeverity(event.patientId, event.severity))
-                cout << "Patient severity updated successfully.\n";
-            else
-                cout << "Severity update failed.\n";
+            success = updatePatientSeverity(
+                event.patientId,
+                event.severity);
+
+            if (success)
+            {
+                cout << "[Time " << currentTime
+                     << "] EVENT | P" << event.patientId
+                     << " | New Severity: "
+                     << event.severity << endl;
+            }
         }
 
-        else if (event.type == "DOCTOR_UNAVAILABLE")
+        else if (event.type == "DOCTOR_UNAVAILABLE" ||
+                 event.type == "DOCTOR_AVAILABLE")
         {
-            if (updateDoctorAvailability(event.resourceId, false))
-                cout << "Doctor unavailability updated.\n";
-            else
-                cout << "Doctor availability update failed.\n";
+            bool available =
+                event.type == "DOCTOR_AVAILABLE";
+
+            success = updateDoctorAvailability(
+                event.resourceId, available);
+
+            if (success)
+            {
+                cout << "[Time " << currentTime
+                     << "] EVENT | D" << event.resourceId
+                     << " | " << event.type << endl;
+            }
         }
 
-        else if (event.type == "DOCTOR_AVAILABLE")
+        else if (event.type == "ROOM_UNAVAILABLE" ||
+                 event.type == "ROOM_AVAILABLE")
         {
-            if (updateDoctorAvailability(event.resourceId, true))
-                cout << "Doctor availability updated.\n";
-            else
-                cout << "Doctor availability update failed.\n";
-        }
+            bool available =
+                event.type == "ROOM_AVAILABLE";
 
-        else if (event.type == "ROOM_UNAVAILABLE")
-        {
-            if (updateRoomAvailability(event.resourceId, false))
-                cout << "Room unavailability updated.\n";
-            else
-                cout << "Room availability update failed.\n";
-        }
+            success = updateRoomAvailability(
+                event.resourceId, available);
 
-        else if (event.type == "ROOM_AVAILABLE")
-        {
-            if (updateRoomAvailability(event.resourceId, true))
-                cout << "Room availability updated.\n";
-            else
-                cout << "Room availability update failed.\n";
+            if (success)
+            {
+                cout << "[Time " << currentTime
+                     << "] EVENT | R" << event.resourceId
+                     << " | " << event.type << endl;
+            }
         }
 
         else
@@ -205,82 +219,325 @@ void processEvents(vector<Event> &events, int &eventIndex)
             cout << "Unknown event type.\n";
         }
 
+        if (!success)
+        {
+            cout << "Event failed: " << event.type
+                 << " at time " << currentTime << endl;
+
+            return false;
+        }
+
         eventIndex++;
+
+        if (!validateConstraints())
+            return false;
     }
+
+    return true;
 }
 
-// Process Patient Arrival
+// Input Handling
 
-void processArrivals(int id, string name,
-                     int severity, string requirement,
-                     int duration)
+bool readInput(int &value)
 {
-    if (duration <= 0)
+    if (cin >> value)
+        return true;
+
+    if (!cin.eof())
     {
-        cout << "Invalid treatment duration.\n";
-        return;
+        cin.clear();
+
+        cin.ignore(
+            numeric_limits<streamsize>::max(), '\n');
     }
 
-    if (!insertPatient(id, name, severity,
-                       requirement, currentTime))
-        return;
+    cout << "Invalid input.\n";
 
-    Patient *patient = searchPatient(id);
+    return false;
+}
 
-    if (patient != nullptr)
+// Requirement Selection
+
+string selectRequirement()
+{
+    string requirements[] = {
+        "General", "Emergency", "Cardiology",
+        "Surgery", "Neurology"};
+
+    for (int i = 0; i < 5; i++)
+        cout << i + 1 << ". " << requirements[i] << endl;
+
+    int choice;
+
+    cout << "Select requirement: ";
+
+    if (!readInput(choice) || choice < 1 || choice > 5)
+        return "";
+
+    return requirements[choice - 1];
+}
+
+// Reserve IDs for all scheduled patients, including future arrivals.
+static int lastPatientId = 0;
+static int lastDoctorId = 0;
+
+static void initializeLiveIds(
+    const vector<PatientRecord> &patients,
+    const vector<Event> &events)
+{
+    lastPatientId = 0;
+    lastDoctorId = 0;
+
+    for (auto &p : patients)
     {
-        patient->treatmentDuration = duration;
+        if (p.id > lastPatientId)
+            lastPatientId = p.id;
+    }
 
-        calculatePriority(patient, currentTime);
+    for (auto &e : events)
+    {
+        if (e.type == "ARRIVAL" && e.patientId > lastPatientId)
+            lastPatientId = e.patientId;
+    }
+    // the right most id in bst has the hghest value in bst
+    Doctor *temp = doctorRoot;
 
-        waitingPatients.insert(patient);
-
-        displayPatientArrival(patient);
+    while (temp != nullptr)
+    {
+        lastDoctorId = temp->id;
+        temp = temp->right;
     }
 }
 
-// Update Patient Priorities
+void addLivePatient()
+{
+    string name, requirement;
+    int severity, duration;
+
+    cout << "Enter Patient Name: ";
+    getline(cin >> ws, name);
+
+    cout << "Enter Severity (1-5): ";
+
+    if (!readInput(severity) || severity < 1 || severity > 5)
+    {
+        cout << "Invalid severity.\n";
+        return;
+    }
+
+    requirement = selectRequirement();
+
+    if (requirement.empty())
+        return;
+
+    cout << "Enter Treatment Duration: ";
+
+    if (!readInput(duration) || duration <= 0)
+    {
+        cout << "Invalid duration.\n";
+        return;
+    }
+
+    int id = lastPatientId + 1;
+
+    if (processArrivals(id, name, severity, requirement, duration))
+        lastPatientId = id;
+    else
+        cout << "Patient could not be added.\n";
+}
+// Live Doctor Addition
+
+void addLiveDoctor()
+{
+    string name, requirement;
+
+    cout << "Enter Doctor Name: ";
+    if (!getline(cin >> ws, name))
+        return;
+
+    requirement = selectRequirement();
+
+    if (requirement.empty())
+        return;
+
+    int id = lastDoctorId + 1;
+
+    vector<string> capabilities = {requirement};
+
+    addDoctor(id, name, capabilities);
+
+    lastDoctorId = id;
+
+    cout << "Doctor D" << id << " added.\n";
+}
+// Priority Update
 
 void updatePriorities()
 {
     waitingPatients.rebuild(currentTime);
 }
 
-// Assign Waiting Patients
+// Resource Assignment
 
 void assignWaitingPatients()
 {
-    vector<Patient *> pendingPatients;
+    vector<Patient *> pending;
 
-    int total = waitingPatients.size;
-
-    for (int i = 0; i < total; i++)
+    while (!waitingPatients.isEmpty())
     {
-        Patient *patient = waitingPatients.removeMax();
+        Patient *p = waitingPatients.removeMax();
 
-        if (patient == nullptr)
-            continue;
-
-        if (!startTreatment(patient, currentTime))
-        {
-            pendingPatients.push_back(patient);
-        }
+        if (!startTreatment(p, currentTime))
+            pending.push_back(p);
     }
 
-    for (Patient *patient : pendingPatients)
-    {
-        waitingPatients.insert(patient);
-    }
+    for (Patient *p : pending)
+        waitingPatients.insert(p);
 }
 
-// Check Treatment Completion
+// Treatment Completion
 
 void processCompletions()
 {
     checkCompletedTreatments(currentTime);
 }
 
-// Reset Simulation
+bool handleInteractiveMenu(bool &interactive)
+{
+    while (true)
+    {
+        displayInteractiveMenu();
+
+        int choice;
+
+        if (!readInput(choice))
+        {
+            if (cin.eof())
+                return false;
+
+            continue;
+        }
+
+        switch (choice)
+        {
+        case 1:
+            addLivePatient();
+            break;
+
+        case 2:
+            addLiveDoctor();
+            break;
+
+        case 3:
+            return true;
+
+        case 4:
+            interactive = false;
+            return true;
+
+        case 5:
+            displayHospitalStatus();
+            displayAnalytics(currentTime);
+            return false;
+
+        default:
+            cout << "Invalid choice.\n";
+        }
+
+        if (!validateConstraints())
+            return false;
+    }
+}
+// Common Simulation Logic
+
+bool runSimulationMode(string filename,
+                       string eventFilename,
+                       bool interactive)
+{
+    vector<PatientRecord> patients;
+    vector<Event> events;
+
+    if (!loadPatientData(filename, patients) ||
+        !loadEventData(eventFilename, events))
+        return false;
+
+    sortPatients(patients);
+    sortEvents(events);
+
+    if (interactive)
+        initializeLiveIds(patients, events);
+
+    currentTime = 0;
+    int patientIndex = 0, eventIndex = 0;
+
+    while (true)
+    {
+        checkCompletedTreatments(currentTime);
+
+        while (patientIndex < patients.size() &&
+               patients[patientIndex].arrivalTime <= currentTime)
+        {
+            PatientRecord &p = patients[patientIndex];
+
+            if (!processArrivals(p.id, p.name, p.severity,
+                                 p.requirement, p.duration))
+                return false;
+
+            patientIndex++;
+        }
+
+        if (!processEvents(events, eventIndex) ||
+            !validateConstraints())
+            return false;
+
+        if (interactive && !handleInteractiveMenu(interactive))
+            return false;
+
+        waitingPatients.rebuild(currentTime);
+
+        assignWaitingPatients();
+
+        if (!validateConstraints())
+            return false;
+
+        if (!interactive &&
+            patientIndex >= patients.size() &&
+            eventIndex >= events.size() &&
+            activeTreatments == nullptr)
+        {
+            if (!waitingPatients.isEmpty())
+            {
+                displaySimulationFailure();
+                displayAnalytics(currentTime);
+                return false;
+            }
+
+            break;
+        }
+
+        updateResourceUsage();
+        currentTime++;
+    }
+
+    displaySimulationEnd();
+    displayAnalytics(currentTime);
+
+    return true;
+}
+// Automatic Simulation
+
+bool runSimulation(string filename, string eventFilename)
+{
+    return runSimulationMode(filename, eventFilename, false);
+}
+
+// Interactive Simulation
+
+void runInteractiveSimulation(string filename,
+                              string eventFilename)
+{
+    runSimulationMode(filename, eventFilename, true);
+}
 
 void resetSimulation()
 {
@@ -295,101 +552,4 @@ void resetSimulation()
     resetAnalytics();
 
     currentTime = 0;
-}
-// ==========================================
-// MAIN SIMULATION FUNCTION
-// ==========================================
-
-void runSimulation(string filename, string eventFilename)
-{
-    vector<PatientRecord> patients;
-    vector<Event> events;
-
-    if (!loadPatientData(filename, patients))
-        return;
-
-    if (!loadEventData(eventFilename, events))
-    {
-        cout << "Events loading failed.\n";
-        return;
-    }
-
-    sortPatients(patients);
-    sortEvents(events);
-
-    currentTime = 0;
-
-    int patientIndex = 0;
-    int eventIndex = 0;
-
-    while (patientIndex < patients.size() ||
-           eventIndex < events.size() ||
-           !waitingPatients.isEmpty() ||
-           activeTreatments != nullptr)
-    {
-        displaySimulationHeader();
-
-        // Complete existing treatments
-        processCompletions();
-
-        // Process normal patient arrivals
-        while (patientIndex < patients.size() &&
-               patients[patientIndex].arrivalTime <= currentTime)
-        {
-            PatientRecord p = patients[patientIndex];
-
-            processArrivals(
-                p.id,
-                p.name,
-                p.severity,
-                p.requirement,
-                p.duration);
-
-            patientIndex++;
-        }
-
-        // Process dynamic events
-        processEvents(events, eventIndex);
-
-        // Recalculate priorities
-        updatePriorities();
-
-        // Assign available resources
-        assignWaitingPatients();
-
-        // Validate system constraints
-        if (!validateConstraints())
-        {
-            cout << "Simulation stopped due to constraint violation.\n";
-            return;
-        }
-
-        displayHospitalStatus();
-        ;
-
-        // Check whether simulation can continue
-        if (activeTreatments == nullptr &&
-            !waitingPatients.isEmpty() &&
-            patientIndex >= patients.size() &&
-            eventIndex >= events.size())
-        {
-            displaySimulationFailure();
-            break;
-        }
-
-        if (activeTreatments == nullptr &&
-            waitingPatients.isEmpty() &&
-            patientIndex >= patients.size() &&
-            eventIndex >= events.size())
-        {
-            break;
-        }
-        updateResourceUsage();
-        currentTime++;
-    }
-
-    displaySimulationEnd();
-    displaySimulationEnd();
-
-    displayAnalytics(currentTime);
 }

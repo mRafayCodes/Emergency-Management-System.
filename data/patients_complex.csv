@@ -4,3 +4,5 @@ id,name,arrivalTime,severity,requirement,duration
 3,Hassan,1,4,Surgery,4
 4,Usman,0,5,Neurology,3
 5,Bilal,2,3,General,2
+6,Hamza,0,4,Cardiology,4
+7,Asad,69,3,Cardiology,4

@@ -8,20 +8,38 @@
 extern int currentTime;
 extern PriorityQueue waitingPatients;
 
-void processArrivals(int id, string name,
+// Display Functions
+
+void displayHospitalStatus();
+void displayInteractiveMenu();
+
+// Patient and Event Processing
+
+bool processArrivals(int id, string name,
                      int severity, string requirement,
                      int duration);
 
-void processEvents(vector<Event> &events, int &eventIndex);
+bool processEvents(vector<Event> &events, int &eventIndex);
+
+// Simulation Functions
 
 void updatePriorities();
 void assignWaitingPatients();
 void processCompletions();
 
-void runSimulation(string filename,
+// Live Addition
+
+void addLivePatient();
+void addLiveDoctor();
+
+// Simulation Modes
+
+bool runSimulation(string filename,
                    string eventFilename = "data/events_standard.csv");
 
-void displayHospitalStatus();
+void runInteractiveSimulation(string filename,
+                              string eventFilename);
+
 void resetSimulation();
 
 #endif

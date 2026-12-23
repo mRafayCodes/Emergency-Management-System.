@@ -3,33 +3,36 @@
 
 #include "Models.h"
 
-// Doctor Lists
-extern Doctor *freeDoctors;
-extern Doctor *busyDoctors;
+// Doctor Binary Search Tree
+extern Doctor *doctorRoot;
 
 // Room Dynamic Array
 extern Room *rooms;
 extern int roomCount;
 
-// Doctor Functions
+// Display Functions
+void displayDoctors(Doctor *root);
+// void displayRooms();
+void displayPatientResources(int patientId);
+
+// Doctor Functions add doctors to binary search tree
 void addDoctor(int id, string name, vector<string> capabilities);
+void insertDoctor(Doctor *&root, Doctor *doctor);
 Doctor *searchDoctor(int id);
-void displayDoctors(Doctor *head);
-Doctor *removeDoctor(Doctor *&head, int doctorId);
-void insertDoctor(Doctor *&head, Doctor *doctor);
 bool updateDoctorAvailability(int doctorId, bool available);
 Doctor *findAvailableDoctor(string requirement);
+Doctor *findDoctorByPatient(Doctor *root, int patientId);
+Doctor *findCompatibleDoctor(Doctor *root, string requirement);
+void clearDoctors(Doctor *root);
 
-// Room Functions
+// Room Functions : add rooms to the dynamic array
 void initializeRooms(int totalRooms);
-void displayRooms();
 bool updateRoomAvailability(int roomId, bool available);
 Room *findAvailableRoom(string requirement);
 
-// find compatible room and doctor for a patient and assign them and upate their availablity status
+// Resource Allocation Functions
 bool assignResources(int patientId, string requirement);
 bool releaseResources(int patientId);
-
-void displayPatientResources(int patientId);
 void clearResources();
+
 #endif

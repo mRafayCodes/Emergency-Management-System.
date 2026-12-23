@@ -64,8 +64,7 @@ Patient *PriorityQueue::removeMax()
 
     size--;
 
-    if (size > 0)
-        heapifyDown(1);
+    heapifyDown(1);
 
     return highest;
 }

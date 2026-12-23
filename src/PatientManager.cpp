@@ -147,7 +147,7 @@ bool deletePatient(int id)
     {
         if (temp->id == id)
         {
-            if (temp->status == "Waiting" ||
+            if (
                 temp->status == "In Treatment")
             {
                 cout << "Cannot delete an active patient." << endl;

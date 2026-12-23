@@ -1,11 +1,10 @@
 #ifndef CONSTRAINT_VALIDATOR_H
 #define CONSTRAINT_VALIDATOR_H
 
-bool validateDoctorConstraints();
+bool validateDoctourConstraints();
 bool validateRoomConstraints();
 bool validateTreatmentConstraints();
 bool validatePatientConstraints();
-
 bool validateConstraints();
 
 #endif

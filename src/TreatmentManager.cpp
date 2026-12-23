@@ -6,44 +6,22 @@ using namespace std;
 
 Treatment *activeTreatments = nullptr;
 
-// ==========================================
-// OUTPUT FUNCTIONS
-// ==========================================
-
 void displayTreatmentStarted(Patient *patient, int currentTime)
 {
-    cout << "\n";
-    cout << "+--------------------------------------+\n";
-    cout << "|          TREATMENT STARTED           |\n";
-    cout << "+--------------------------------------+\n";
-
-    cout << "Patient ID : " << patient->id << endl;
-    cout << "Name       : " << patient->name << endl;
-    cout << "Severity   : " << patient->severity << endl;
-    cout << "Required   : " << patient->requirement << endl;
+    cout << "[Time " << currentTime << "] STARTED | P"
+         << patient->id
+         << " | " << patient->name
+         << " | End: " << patient->treatmentEndTime;
 
     displayPatientResources(patient->id);
-
-    cout << "Start Time : " << currentTime << endl;
-    cout << "End Time   : " << patient->treatmentEndTime << endl;
-
-    cout << "+--------------------------------------+\n";
 }
 
-void displayTreatmentCompleted(int patientId, string patientName)
+void displayTreatmentCompleted(Patient *patient, int currentTime)
 {
-    cout << "\n";
-    cout << "+--------------------------------------+\n";
-    cout << "|         TREATMENT COMPLETED          |\n";
-    cout << "+--------------------------------------+\n";
-
-    cout << "Patient ID : " << patientId << endl;
-    cout << "Patient    : " << patientName << endl;
-    cout << "Status     : Completed\n";
-
-    cout << "Doctor and Room released successfully.\n";
-
-    cout << "+--------------------------------------+\n";
+    cout << "[Time " << currentTime << "] COMPLETED | P"
+         << patient->id
+         << " | " << patient->name
+         << " | Resources Released\n";
 }
 
 void displayActiveTreatments()
@@ -56,71 +34,47 @@ void displayActiveTreatments()
 
     Treatment *temp = activeTreatments;
 
-    cout << "\n===== ACTIVE TREATMENTS =====\n";
-
     while (temp != nullptr)
     {
-        cout << "Patient ID   : " << temp->patient->id << endl;
-        cout << "Patient Name : " << temp->patient->name << endl;
-        cout << "Start Time   : " << temp->startTime << endl;
-        cout << "End Time     : " << temp->endTime << endl;
-        cout << "Status       : " << temp->patient->status << endl;
-
-        cout << "----------------------------------\n";
+        cout << "P" << temp->patient->id
+             << " | " << temp->patient->name
+             << " | Start: " << temp->patient->treatmentStartTime
+             << " | End: " << temp->patient->treatmentEndTime
+             << endl;
 
         temp = temp->next;
     }
 }
 
-// ==========================================
-// TREATMENT LOGIC FUNCTIONS
-// ==========================================
-
 bool startTreatment(Patient *patient, int currentTime)
 {
-    if (patient == nullptr)
+    if (patient == nullptr ||
+        patient->status != "Waiting" ||
+        patient->treatmentDuration <= 0 ||
+        currentTime < patient->arrivalTime)
         return false;
 
-    // Check if patient is already under treatment
-    if (patient->status != "Waiting")
-        return false;
-
-    // Check treatment duration
-    if (patient->treatmentDuration <= 0)
-        return false;
-
-    if (currentTime < patient->arrivalTime)
-        return false;
-
-    // Assign doctor and room
     if (!assignResources(patient->id, patient->requirement))
         return false;
 
-    // Update patient information
     patient->treatmentStartTime = currentTime;
-    patient->treatmentEndTime = currentTime + patient->treatmentDuration;
+
+    patient->treatmentEndTime =
+        currentTime + patient->treatmentDuration;
 
     calculateWaitingTime(patient, currentTime);
 
     patient->status = "In Treatment";
 
-    Treatment *newTreatment = new Treatment;
+    Treatment *node = new Treatment;
 
-    newTreatment->patient = patient;
-    newTreatment->startTime = currentTime;
-    newTreatment->endTime = patient->treatmentEndTime;
-
-    addActiveTreatment(newTreatment);
+    node->patient = patient;
+    node->next = activeTreatments;
+    activeTreatments = node;
 
     displayTreatmentStarted(patient, currentTime);
 
     return true;
-}
-
-void addActiveTreatment(Treatment *treatment)
-{
-    treatment->next = activeTreatments;
-    activeTreatments = treatment;
 }
 
 void checkCompletedTreatments(int currentTime)
@@ -130,36 +84,28 @@ void checkCompletedTreatments(int currentTime)
 
     while (temp != nullptr)
     {
-        if (currentTime >= temp->endTime)
+        if (currentTime >= temp->patient->treatmentEndTime &&
+            releaseResources(temp->patient->id))
         {
-            // Release doctor and room
-            if (releaseResources(temp->patient->id))
-            {
-                // Update patient status
-                temp->patient->status = "Completed";
+            temp->patient->status = "Completed";
 
-                // Display completion information
-                displayTreatmentCompleted(temp->patient->id,
-                                          temp->patient->name);
+            displayTreatmentCompleted(temp->patient, currentTime);
 
-                // Remove treatment node
-                if (prev == nullptr)
-                    activeTreatments = temp->next;
-                else
-                    prev->next = temp->next;
+            if (prev == nullptr)
+                activeTreatments = temp->next;
+            else
+                prev->next = temp->next;
 
-                Treatment *completed = temp;
-                temp = temp->next;
+            Treatment *completed = temp;
+            temp = temp->next;
 
-                // Delete node
-                delete completed;
-
-                continue;
-            }
+            delete completed;
         }
-
-        prev = temp;
-        temp = temp->next;
+        else
+        {
+            prev = temp;
+            temp = temp->next;
+        }
     }
 }
 
@@ -168,7 +114,6 @@ void clearTreatments()
     while (activeTreatments != nullptr)
     {
         Treatment *temp = activeTreatments;
-
         activeTreatments = activeTreatments->next;
 
         delete temp;

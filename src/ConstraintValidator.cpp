@@ -5,108 +5,96 @@
 #include "TreatmentManager.h"
 #include "SimulationEngine.h"
 
-// ==========================================
-// DOCTOR CONSTRAINTS
-// ==========================================
+// Doctor Constraints
+
+bool validateDoctorTree(Doctor *root)
+{
+    if (root == nullptr)
+        return true;
+
+    if (root->currentPatientId != -1)
+    {
+        if (root->available)
+            return false;
+
+        Patient *patient = searchPatient(root->currentPatientId);
+
+        if (patient == nullptr ||
+            patient->status != "In Treatment")
+            return false;
+
+        bool compatible = false;
+
+        for (string capability : root->capabilities)
+        {
+            if (capability == patient->requirement)
+            {
+                compatible = true;
+                break;
+            }
+        }
+
+        if (!compatible)
+            return false;
+    }
+
+    return validateDoctorTree(root->left) &&
+           validateDoctorTree(root->right);
+}
 
 bool validateDoctorConstraints()
 {
-    Doctor *doctor = freeDoctors;
-
-    while (doctor != nullptr)
-    {
-        if (!doctor->available ||
-            doctor->currentPatientId != -1)
-        {
-            return false;
-        }
-
-        doctor = doctor->next;
-    }
-
-    doctor = busyDoctors;
-
-    while (doctor != nullptr)
-    {
-        if (doctor->available)
-            return false;
-
-        if (doctor->currentPatientId != -1)
-        {
-            Patient *patient = searchPatient(
-                doctor->currentPatientId);
-
-            if (patient == nullptr ||
-                patient->status != "In Treatment")
-            {
-                return false;
-            }
-
-            bool compatible = false;
-
-            for (string capability : doctor->capabilities)
-            {
-                if (capability == patient->requirement)
-                {
-                    compatible = true;
-                    break;
-                }
-            }
-
-            if (!compatible)
-                return false;
-        }
-
-        doctor = doctor->next;
-    }
-
-    return true;
+    return validateDoctorTree(doctorRoot);
 }
 
-// ==========================================
-// ROOM CONSTRAINTS
-// ==========================================
+int countAssignedDoctors(Doctor *root, int patientId)
+{
+    if (root == nullptr)
+        return 0;
 
+    int count = (root->currentPatientId == patientId);
+
+    return count +
+           countAssignedDoctors(root->left, patientId) +
+           countAssignedDoctors(root->right, patientId);
+}
+
+// Room Constraints
 bool validateRoomConstraints()
 {
     for (int i = 0; i < roomCount; i++)
     {
-        if (rooms[i].currentPatientId != -1)
+        if (rooms[i].currentPatientId == -1)
+            continue;
+
+        if (rooms[i].available)
+            return false;
+
+        Patient *patient = searchPatient(
+            rooms[i].currentPatientId);
+
+        if (patient == nullptr ||
+            patient->status != "In Treatment")
+            return false;
+
+        bool compatible = false;
+
+        for (string capability : rooms[i].capabilities)
         {
-            if (rooms[i].available)
-                return false;
-
-            Patient *patient = searchPatient(
-                rooms[i].currentPatientId);
-
-            if (patient == nullptr ||
-                patient->status != "In Treatment")
+            if (capability == patient->requirement)
             {
-                return false;
+                compatible = true;
+                break;
             }
-
-            bool compatible = false;
-
-            for (string capability : rooms[i].capabilities)
-            {
-                if (capability == patient->requirement)
-                {
-                    compatible = true;
-                    break;
-                }
-            }
-
-            if (!compatible)
-                return false;
         }
+
+        if (!compatible)
+            return false;
     }
 
     return true;
 }
-
-// ==========================================
-// TREATMENT CONSTRAINTS
-// ==========================================
+// Treatment Constraints
 
 bool validateTreatmentConstraints()
 {
@@ -122,30 +110,16 @@ bool validateTreatmentConstraints()
         if (patient->status != "In Treatment")
             return false;
 
-        if (temp->startTime < patient->arrivalTime)
+        if (patient->treatmentStartTime < patient->arrivalTime)
             return false;
 
-        if (temp->endTime <= temp->startTime)
+        if (patient->treatmentEndTime <= patient->treatmentStartTime)
             return false;
 
-        if (temp->startTime != patient->treatmentStartTime ||
-            temp->endTime != patient->treatmentEndTime)
-        {
-            return false;
-        }
+        int assignedDoctors =
+            countAssignedDoctors(doctorRoot, patient->id);
 
-        int assignedDoctors = 0;
         int assignedRooms = 0;
-
-        Doctor *doctor = busyDoctors;
-
-        while (doctor != nullptr)
-        {
-            if (doctor->currentPatientId == patient->id)
-                assignedDoctors++;
-
-            doctor = doctor->next;
-        }
 
         for (int i = 0; i < roomCount; i++)
         {
@@ -162,9 +136,7 @@ bool validateTreatmentConstraints()
     return true;
 }
 
-// ==========================================
-// PATIENT CONSTRAINTS
-// ==========================================
+// Patient Constraints
 
 bool validatePatientConstraints()
 {
@@ -190,19 +162,17 @@ bool validatePatientConstraints()
 
             temp = temp->next;
         }
-        // case 1: Patient is waiting in the queue
+
         if (patient->status == "Waiting")
         {
             if (queueCount != 1 || treatmentCount != 0)
                 return false;
         }
-        // case 2: Patient is currently in treatment
         else if (patient->status == "In Treatment")
         {
             if (queueCount != 0 || treatmentCount != 1)
                 return false;
         }
-        // case 3: Patient has completed treatment
         else if (patient->status == "Completed")
         {
             if (queueCount != 0 || treatmentCount != 0)
@@ -219,9 +189,7 @@ bool validatePatientConstraints()
     return true;
 }
 
-// ==========================================
-// MAIN CONSTRAINT VALIDATION
-// ==========================================
+// Main Constraint Validation
 
 bool validateConstraints()
 {

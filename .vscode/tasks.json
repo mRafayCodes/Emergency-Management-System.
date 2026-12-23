@@ -1,28 +1,30 @@
 {
+  "version": "2.0.0",
   "tasks": [
     {
-      "type": "cppbuild",
-      "label": "C/C++: g++.exe build project",
-      "command": "C:\\msys64\\ucrt64\\bin\\g++.exe",
+      "type": "shell",
+      "label": "Build Hospital Project",
+      "command": "C:/msys64/ucrt64/bin/g++.exe",
       "args": [
-        "-fdiagnostics-color=always",
         "-std=c++17",
         "-g",
-        "${workspaceFolder}\\src\\*.cpp",
-        "-I${workspaceFolder}\\include",
+        "${workspaceFolder}/src/*.cpp",
+        "-I${workspaceFolder}/include",
         "-o",
-        "${workspaceFolder}\\src\\main.exe"
+        "${workspaceFolder}/src/main.exe"
       ],
       "options": {
-        "cwd": "${workspaceFolder}"
+        "cwd": "${workspaceFolder}",
+        "shell": {
+          "executable": "cmd.exe",
+          "args": ["/c"]
+        }
       },
       "problemMatcher": ["$gcc"],
       "group": {
         "kind": "build",
         "isDefault": true
-      },
-      "detail": "Build all project .cpp files with include folder."
+      }
     }
-  ],
-  "version": "2.0.0"
+  ]
 }
